@@ -91,9 +91,9 @@ const blood = !spawnSync('blood', ['--version']).error, trio = fileURLToPath(new
 it('for real: blood compiles the letters and the program sends them', { skip: !blood ? 'blood is not installed' : !existsSync(trio) && 'needs sweat next door' }, () => {
   const cwd = join(mkdtempSync(join(tmpdir(), 'tears-')), 'shop'); cpSync(trio, cwd, { recursive: true, filter: f => !/\/(out|\.blood|letters\.blood|docs\.html)$/.test(f) });
   const run = (...a) => { const r = spawnSync(a[0], a.slice(1), { cwd, encoding: 'utf8' }); return { code: r.status, out: r.stdout + r.stderr }; }, tears = (...a) => run(process.execPath, fileURLToPath(new URL('cli.js', import.meta.url)), ...a);
-  const wrote = tears('blood', 'shop.tears', 'shop.open', '--to', 'owner'); assert.equal(wrote.code, 0, wrote.out);
-  const built = run('blood', 'build', '--dev', '-o', 'shop'); assert.equal(built.code, 0, built.out);
-  rmSync(join(cwd, 'lemons.txt')); const lost = run('./shop'); assert.equal(lost.code, 1); assert.match(lost.out, /Dear owner,[^]*couldn't find lemons\.txt[^]*\(std\.sys\.IoError\.NotFound path=lemons\.txt\)/);
+  const app = process.platform === 'win32' ? 'shop.exe' : 'shop'; run('blood', 'pkg', 'fetch'); const wrote = tears('blood', 'shop.tears', 'shop.open', '--to', 'owner'); assert.equal(wrote.code, 0, wrote.out);
+  const built = run('blood', 'build', '--dev', '-o', app); assert.equal(built.code, 0, built.out);
+  rmSync(join(cwd, 'lemons.txt')); const lost = run(join(cwd, app)); assert.equal(lost.code, 1); assert.match(lost.out, /Dear owner,[^]*couldn't find lemons\.txt[^]*\(std\.sys\.IoError\.NotFound path=lemons\.txt\)/);
   const again = spawnSync(process.execPath, [fileURLToPath(new URL('cli.js', import.meta.url)), 'read', 'shop.tears'], { cwd, input: lost.out, encoding: 'utf8' }); assert.match(again.stdout, /Dear customer/);
   const made = tears('new', 'shop.open', '-o', 'new.tears'); assert.equal(made.code, 0, made.out); assert.equal(tears('new', 'shop.open', '-o', 'new.tears').code, 1);
   assert.doesNotMatch(tears('blood', 'new.tears', 'shop.open').out, /otherwise/); const check = run('blood', 'check'); assert.equal(check.code, 0, check.out);

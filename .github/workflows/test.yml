@@ -1,26 +1,33 @@
 name: test
 on: [push, pull_request, workflow_dispatch]
 permissions: { contents: read }
+concurrency: { group: "${{ github.ref }}", cancel-in-progress: true }
 jobs:
   test:
     strategy: { fail-fast: false, matrix: { os: [ubuntu-latest, macos-latest, windows-latest], node: [20, 24] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { path: tears }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { path: sweat, repository: CocolemonTV/sweat }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: { node-version: "${{ matrix.node }}" }
       - name: Get Blood
-        if: runner.os != 'Windows'
-        env: { GH_TOKEN: "${{ github.token }}", FILE: "blood-0.0.24-${{ runner.os == 'macOS' && 'macos-arm64' || 'linux-x86_64' }}.tar.gz" }
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          mkdir blood && cd blood
-          gh release download v0.0.24 --repo anomalyco/blood --pattern "$FILE" --pattern SHA256SUMS.txt
-          grep " \*\?$FILE\$" SHA256SUMS.txt | shasum -a 256 -c -
-          tar -xzf "$FILE"
-          dirname "$(find "$PWD" -name blood -type f | head -1)" >> "$GITHUB_PATH"
+          case $RUNNER_OS in Windows) f=windows-x86_64.zip;; macOS) f=macos-arm64.tar.gz;; *) f=linux-x86_64.tar.gz;; esac
+          f=blood-0.0.24-$f; mkdir -p "$RUNNER_TEMP/blood" && cd "$RUNNER_TEMP/blood"
+          gh release download v0.0.24 --repo anomalyco/blood --pattern "$f" --pattern SHA256SUMS.txt
+          awk -v f="$f" '$2 == f || $2 == "*" f' SHA256SUMS.txt > want && test -s want
+          if command -v sha256sum > /dev/null; then sha256sum -c want; else shasum -a 256 -c want; fi
+          case $f in *.zip) unzip -q "$f";; *) tar -xzf "$f";; esac
+          d=$(dirname "$(find "$PWD" \( -name blood -o -name blood.exe \) -type f | head -1)")
+          if [ $RUNNER_OS = Windows ]; then d=$(cygpath -w "$d"); fi; echo "$d" >> "$GITHUB_PATH"
       - run: node --test
         working-directory: tears
+      - name: Blood, Sweat and Tears together
+        if: runner.os != 'Windows'
+        run: npm install -g ./sweat ./tears && sweat test sweat/examples/blood/shop.sweat
