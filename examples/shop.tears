@@ -1,0 +1,54 @@
+Dear customer,
+I'm sorry.
+
+when shop.Closed.NoLemons
+    We ran out of lemons.
+    You can come back tomorrow.
+
+when "blood trap: division_by_zero"
+    Somebody ordered zero cups and the shop fell over.
+    You can order again in a second, from one cup up.
+
+otherwise
+    Something broke and it's probably my fault.
+    You can try again in a minute.
+
+Love,
+the shop
+
+P.S. shop.Closed.NoLemons gets "out of lemons"
+P.S. "blood trap: division_by_zero in shop:shop.App.Shop at main.blood:23" gets "zero cups"
+
+
+Dear owner,
+I'm sorry.
+
+when shop.Closed.NoLemons
+    lemons.txt says 0, so I didn't open.
+    You can put a number in it and start me again.
+
+when std.sys.IoError.NotFound
+    hug path
+    I couldn't find {path}.
+    You can make one: echo 40 > lemons.txt
+
+when std.sys.IoError
+    hug path and kind
+    I couldn't use {path}. {kind}.
+    You can check who else is using it.
+
+when "blood trap: {what} in {where} at {file}"
+    hug what and file
+    I hit {what} at {file} and fell over.
+    You can start there. Everything I said is in the log.
+
+otherwise
+    hug error
+    I don't know this one: {error}
+    You can write it a letter in shop.tears.
+
+Love,
+the shop
+
+P.S. "blood trap: division_by_zero in shop:shop.App.Shop at main.blood:23" gets "division_by_zero at main.blood:23"
+P.S. std.sys.IoError.NotFound path=lemons.txt gets "couldn't find lemons.txt"

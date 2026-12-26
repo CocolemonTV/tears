@@ -1,0 +1,19 @@
+{
+  "name": "tears-lang",
+  "version": "0.1.0",
+  "description": "What people read when your program breaks. Every file is letters.",
+  "license": "MIT",
+  "homepage": "https://cocolemon.tv/tears/",
+  "repository": "github:CocolemonTV/tears",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "tears": "cli.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

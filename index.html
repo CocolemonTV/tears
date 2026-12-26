@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tears writes the letter when your program breaks</title>
+<meta name="description" content="A small language for what people read when your program breaks. Every file is letters.">
+<meta property="og:title" content="Tears"><meta property="og:description" content="A small language for what people read when your program breaks. Every file is letters."><meta property="og:image" content="https://cocolemon.tv/tears/og.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2327409b' d='M16 2c5 8 10 12 10 18a10 10 0 0 1-20 0C6 14 11 10 16 2z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Homemade+Apple&display=swap" rel="stylesheet">
+<style>
+:root{--wet:0;--pad:clamp(18px,5vw,64px)}
+
+:root{--bg:#eef2f8;--ink:#1f2f63;--soft:#4b5a86;--print:#27409b;--line:#27409b44;--field:#ffffffb8;--out:#fff;--outink:#27409b;--on:#fff;--display:"Homemade Apple","Bradley Hand",cursive;--text:"Courier Prime",Courier,monospace}
+*{box-sizing:border-box}html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:500 16px/1.6 var(--text);position:relative;overflow-x:hidden;min-height:100vh}
+button,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit}
+:focus-visible{outline:3px solid var(--print);outline-offset:3px}
+h1,h2,h3,p,pre{margin:0}
+
+/* the cloth and the paper */
+.stuff{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+
+.stuff{background:linear-gradient(90deg,transparent calc(var(--pad) - 13px),#d4647a66 0 calc(var(--pad) - 11px),transparent 0),repeating-linear-gradient(#0000 0 31px,#27409b22 31px 32px)}
+
+.blot{position:absolute;border-radius:50%;width:var(--s);height:var(--s);left:var(--x);top:var(--y);background:radial-gradient(closest-side,#27409b14 0 70%,#27409b40 90%,#27409b00);filter:url(#edge);transition:scale .6s,opacity .6s;scale:calc(.4 + var(--wet)*.8);opacity:calc(var(--wet)*1.6 - var(--o))}
+
+.wrap{max-width:1120px;margin:auto;padding:0 var(--pad)}
+
+header{padding:74px 0 34px}
+
+h1{font:400 clamp(76px,17vw,212px)/.95 var(--display);color:var(--print);margin:.04em 0 .1em}
+
+h1{filter:url(#bleed);line-height:1.5;margin:-.12em 0 -.1em -.03em;font-size:clamp(66px,13vw,160px)}
+.pitch{font-size:clamp(16px,1.7vw,19px);max-width:60ch;margin-top:20px}
+.warn{color:var(--soft);margin-top:10px}
+
+
+section{padding:72px 0 0}h2{font:400 clamp(24px,3.2vw,38px)/1.2 var(--display);color:var(--print);margin-bottom:26px}
+h2{line-height:1.7}
+.rule{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:12px 44px;padding:26px 0;border-top:2px solid var(--line)}
+.rule h3{font-size:19px;line-height:1.35;margin-bottom:8px}.rule p{max-width:46ch}
+.rule pre{background:var(--out);color:var(--outink);padding:14px 18px;font:inherit;font-size:14.5px;line-height:1.5;white-space:pre-wrap}.rule pre{border:1px solid var(--line)}
+.rule button{background:none;border:0;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:4px;font-weight:700}
+.note{color:var(--soft);margin-top:12px;font-size:15px}
+.how{display:flex;gap:22px;margin-bottom:10px}.how button{background:none;border:0;border-bottom:3px solid transparent;padding:0;min-height:44px}.how [aria-pressed=true]{border-color:currentColor;font-weight:700}
+.cmd{display:flex;gap:18px;justify-content:space-between;align-items:center;background:var(--field);border:2px solid var(--ink);padding:8px 8px 8px 18px}.cmd code{font:inherit;white-space:pre-wrap}.cmd button{background:none;border:0;min-height:44px;padding:0 14px;text-decoration:underline;text-underline-offset:4px}
+footer{padding:80px 0 60px;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* the letter */
+.play{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px 44px}
+.bar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 22px}.ex{background:none;border:0;min-height:44px;padding:0;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:5px}.ex:hover,.ex[aria-pressed=true]{text-decoration-color:currentColor}
+textarea{display:block;width:100%;height:512px;border:0;padding:32px 24px;resize:none;font-size:15px;line-height:32px;white-space:pre;overflow:auto;box-shadow:0 1px 2px #1f2f6340,0 14px 34px -14px #1f2f6355;background:repeating-linear-gradient(#0000 0 31px,#27409b1c 31px 32px) local,#fffffff2}
+#out{height:512px;overflow:auto;padding:32px 0;font:inherit;line-height:32px;white-space:pre-wrap;color:var(--print)}
+.side{display:grid;grid-template-rows:auto auto auto 1fr;gap:6px;min-height:512px}.side label{color:var(--soft)}#err{height:96px;padding:0 0 0 14px;border-left:3px solid var(--print);box-shadow:none;background:none;white-space:pre-wrap;line-height:32px}
+#out{height:auto;min-height:0}.to{display:flex;flex-wrap:wrap;gap:0 18px;align-items:center}.to button{background:none;border:0;min-height:44px;padding:0;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:5px}.to button:hover,.to [aria-pressed=true]{text-decoration-color:currentColor}
+.state{grid-column:1/-1;color:var(--soft)}p code{font:inherit;background:#27409b1a;padding:1px 5px}
+.rule{grid-template-columns:minmax(0,4fr) minmax(0,4fr) minmax(0,4fr);gap:18px 40px}.rule pre+pre{background:none;border:0;padding-inline:0}#why .rule pre{align-self:start}section>p{max-width:72ch;margin-bottom:22px}
+.bye{font:400 clamp(34px,5vw,58px)/1.7 var(--display);color:var(--print);margin-top:64px}footer{padding-top:28px}
+@media(max-width:900px){.play,.rule{grid-template-columns:minmax(0,1fr)}textarea{height:400px;padding:32px 18px;white-space:pre-wrap}.side{min-height:0}#out{min-height:160px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="edge" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="46"/></filter>
+  <filter id="bleed" x="-5%" y="-10%" width="110%" height="150%"><feTurbulence type="fractalNoise" baseFrequency=".03 .012" numOctaves="2" seed="7" result="n"/><feDisplacementMap id="drip" in="SourceGraphic" in2="n" scale="0" result="d"/><feGaussianBlur id="blur" in="d" stdDeviation="0" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="d"/></feMerge></filter>
+</svg>
+<div class="stuff" aria-hidden="true"><div class="blot" style="--s:230px;--x:44%;--y:120px;--o:0"></div><div class="blot" style="--s:150px;--x:72%;--y:250px;--o:.2"></div><div class="blot" style="--s:300px;--x:80%;--y:20px;--o:.35"></div><div class="blot" style="--s:190px;--x:6%;--y:330px;--o:.5"></div><div class="blot" style="--s:340px;--x:26%;--y:250px;--o:.65"></div></div>
+<div class="wrap">
+  <main>
+  <header><h1>Tears</h1>
+    <p class="pitch">Dear reader,</p>
+    <p class="pitch">I'm sorry. Your program broke, and all it told anybody was <code>blood failure: std.sys.IoError</code>. I send them a letter instead, with what happened and what they can do about it. You write the letters. I pick the right one.</p>
+    <p class="warn">Made for <a href="https://blood-lang.org/">Blood</a>. I can read errors from anything, though. I'm a good listener.</p></header>
+  <div class="play"><div class="bar"><button class="ex" data-err="0">no lemons</button><button class="ex" data-err="1">a missing file</button><button class="ex" data-err="2">somebody's in my spot</button><button class="ex" data-err="3">a crash</button><button class="ex" data-err="4">a password</button></div>
+    <textarea id="src" aria-label="shop.tears" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    <div class="side"><label for="err">What went wrong (you can type here)</label><textarea id="err" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><div class="to"></div><pre id="out" tabindex="0" aria-live="polite" aria-label="The letter"></pre></div>
+    <div class="state"></div></div>
+  <section><h2>Why Blood needs a good cry</h2><p>Blood makes you list every way a function can fail, which is lovely. Then it fails, and this is all you get. The same three problems, without me and with me.</p><div id="why"></div></section>
+  <section><h2>How it works</h2>
+    <div class="rule"><div><h3>I turn into Blood</h3><p>I write a <code>main</code> that runs your function and answers every error on its list. If your program learns a new way to fail, it stops compiling until I've seen it.</p></div><pre>tears blood shop.tears shop.open
+blood build shop.letters.main</pre><pre>std.sys.IoError { kind: .NotFound, path, .. } =&gt;
+    tell("Dear owner, ... I couldn't find ${path}. ...")</pre></div>
+    <div class="rule"><div><h3>Or I read what's left behind</h3><p>Give me the error from any program, in any language. I can answer in plain text, JSON, or a whole web page for your 500.</p></div><pre>node shop.js 2&gt;&amp;1 | tears read shop.tears
+tears read shop.tears error.log --html</pre><pre>when "connect ECONNREFUSED {where}"
+    The kitchen isn't answering.
+    You can try again in a minute.</pre></div>
+    <div class="rule"><div><h3>I write the docs too</h3><p>One page with what your Blood code does, how each part can break, and what to do when it does. I also tell you what nobody has explained yet.</p></div><pre>tears docs shop.tears --to owner</pre><pre><a href="examples/docs.html">Here's the lemonade shop's.</a></pre></div>
+  </section>
+  <section><h2>I have some rules</h2><div id="rules"></div></section>
+  <section><h2>P.S.</h2><p>You can take me home. You need Node 20 or newer. <a href="https://github.com/CocolemonTV/tears">Everything about me is on GitHub</a>, and <a href="../sweat/#all-three">this is how I fit in</a> with Blood and Sweat.</p><div class="how"><button data-how="cmd">Terminal</button><button data-how="friend">Friend</button></div><div class="cmd"><code></code><button id="copy">Copy</button></div></section>
+  <p class="bye">Goodbye.</p>
+  </main>
+  <footer>Not affiliated with <a href="https://github.com/anomalyco/blood">Blood</a>, which is a real language with a real compiler. If you'd rather work out, there's <a href="../sweat/">Sweat</a>. Made by <a href="https://cocolemon.tv/">Cocolemon</a>.</footer>
+</div>
+<script type="module">
+import { parse, read, test, report } from './tears.js';
+const $ = s => document.querySelector(s), all = s => document.querySelectorAll(s);
+
+// The first four are what the lemonade shop really prints.
+const ERRORS = ['(shop.Closed.NoLemons)', '(std.sys.IoError.NotFound path=lemons.txt)', '(std.sys.IoError path=127.0.0.1:3210; kind=Address already in use)', 'blood trap: division_by_zero in shop:shop.App.Shop at main.blood:23', 'Error: postgres://sam:hunter2@db/shop timed out'];
+const WHY = [['The lemons file is missing', 'blood failure: std.sys.IoError', 1], ['Another program took the port', 'blood failure: std.sys.IoError', 2], ['There are no lemons', 'blood failure: shop.Closed', 0]];
+const letter = (...body) => `Dear customer,\nI'm sorry.\n\n${body.join('\n')}\n\nLove,\nthe shop\n`;
+const RULES = [
+  ['You have to say sorry', 'I read that part first.', 'Dear customer,\n\notherwise\n    It broke.\n    You can try again.\n\nLove,\nthe shop'],
+  ['You have to say what to do', 'One line has to start with "You can". People are standing there.', letter('otherwise', '    It broke.')],
+  ['Hug it before you show it', 'Anything I catch inside an error could be a password, so I won\'t show it until you say so. Even then, the ink runs on whatever looks like one.', letter('when "can\'t open {file}"', '    I lost {file}.', '    You can look for it.', '', 'otherwise', '    It broke.', '    You can try again.')],
+  ['Every P.S. is a test', 'They used to all pass. I\'ve been working on that.', letter('otherwise', '    It broke.', '    You can try again.') + '\nP.S. "no more lemons" gets "lemons"']];
+const HOW = { cmd: 'npm install -g github:CocolemonTV/tears', friend: 'hey are you up? it\'s nothing. do you know how to install Tears' };
+
+let to, sent = 0;
+/** Writes the letter for what's in the two boxes. */
+function write() {
+  const out = $('#out'); let letters;
+  try { letters = parse($('#src').value); } catch (e) { if (!e.ours) throw e; out.textContent = report(e, 'shop.tears'); $('.state').textContent = ''; return; }
+  if (!letters.some(l => l.to === to)) to = letters[0].to;
+  out.textContent = read(letters, $('#err').value, { to }).text; $('.state').textContent = `P.S. ${test(letters).text}`;
+  $('.to').replaceChildren(...letters.map(l => Object.assign(document.createElement('button'), { textContent: `To the ${l.to}`, onclick() { to = l.to; $('#src').scrollTop = (l.line - 1) * 32; write(); } }))); [...$('.to').children].forEach((b, i) => b.setAttribute('aria-pressed', letters[i].to === to));
+  const w = Math.min(1, sent / 14); document.documentElement.style.setProperty('--wet', w); $('#drip').setAttribute('scale', w * 60); $('#blur').setAttribute('stdDeviation', w * 5);
+}
+function pick(i) { all('[data-err]').forEach(b => b.setAttribute('aria-pressed', b.dataset.err === String(i))); $('#err').value = ERRORS[i]; sent++; write(); }
+function how(k) { all('[data-how]').forEach(b => b.setAttribute('aria-pressed', b.dataset.how === k)); $('.cmd code').textContent = HOW[k]; $('#copy').textContent = 'Copy'; }
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.err) pick(+d.err);
+  else if (d.how) how(d.how);
+  else if (b.id === 'copy') await navigator.clipboard.writeText($('.cmd code').textContent).then(() => b.textContent = 'Copied', () => b.textContent = 'Select it by hand');
+});
+document.addEventListener('input', write);
+
+const row = (h, p, a, b) => { const d = document.createElement('div'); d.className = 'rule'; d.innerHTML = '<div><h3></h3><p></p></div><pre></pre><pre></pre>'; d.querySelector('h3').textContent = h; d.querySelector('p').textContent = p; const [x, y] = d.querySelectorAll('pre'); x.textContent = a; y.textContent = b; return d; };
+$('#rules').append(...RULES.map(([h, p, src]) => { let says; try { says = test(parse(src)).text; } catch (e) { says = report(e, 'shop.tears'); } return row(h, p, src.trim(), says); }));
+const src = $('#src').value = await fetch('examples/shop.tears').then(r => r.text());
+$('#why').append(...WHY.map(([h, a, i]) => row(h, '', a, read(parse(src), ERRORS[i], { to: 'owner' }).text)));
+how('cmd'); pick(0);
+</script>
+</body>
+</html>
