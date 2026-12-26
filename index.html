@@ -44,7 +44,7 @@ h2{line-height:1.7}
 .rule button{background:none;border:0;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:4px;font-weight:700}
 .note{color:var(--soft);margin-top:12px;font-size:15px}
 .how{display:flex;gap:22px;margin-bottom:10px}.how button{background:none;border:0;border-bottom:3px solid transparent;padding:0;min-height:44px}.how [aria-pressed=true]{border-color:currentColor;font-weight:700}
-.cmd{display:flex;gap:18px;justify-content:space-between;align-items:center;background:var(--field);border:2px solid var(--ink);padding:8px 8px 8px 18px}.cmd code{font:inherit;white-space:pre-wrap}.cmd button{background:none;border:0;min-height:44px;padding:0 14px;text-decoration:underline;text-underline-offset:4px}
+.cmd{display:flex;gap:18px;justify-content:space-between;align-items:center;background:var(--field);border:2px solid var(--ink);padding:8px 8px 8px 18px}.cmd code{overflow-wrap:anywhere;font:inherit;white-space:pre-wrap}.cmd button{background:none;border:0;min-height:44px;padding:0 14px;text-decoration:underline;text-underline-offset:4px}
 footer{padding:80px 0 60px;color:var(--soft)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
@@ -107,7 +107,7 @@ const RULES = [
   ['You have to say what to do', 'One line has to start with "You can". People are standing there.', letter('otherwise', '    It broke.')],
   ['Hug it before you show it', 'Anything I catch inside an error could be a password, so I won\'t show it until you say so. Even then, the ink runs on whatever looks like one.', letter('when "can\'t open {file}"', '    I lost {file}.', '    You can look for it.', '', 'otherwise', '    It broke.', '    You can try again.')],
   ['Every P.S. is a test', 'They used to all pass. I\'ve been working on that.', letter('otherwise', '    It broke.', '    You can try again.') + '\nP.S. "no more lemons" gets "lemons"']];
-const HOW = { cmd: 'npm install -g github:CocolemonTV/tears', friend: 'hey are you up? it\'s nothing. do you know how to install Tears' };
+const HOW = { cmd: 'git clone https://github.com/CocolemonTV/tears\nnpm install -g ./tears', friend: 'hey are you up? it\'s nothing. do you know how to install Tears' };
 
 let to, sent = 0;
 /** Writes the letter for what's in the two boxes. */

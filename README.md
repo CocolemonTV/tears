@@ -66,7 +66,9 @@ the shop
 You need Node 20 or newer. Blood is only needed for `tears blood`, and for the code half of `tears docs`.
 
 ```sh
-npm install -g github:CocolemonTV/tears
+git clone https://github.com/CocolemonTV/tears
+npm install -g ./tears
+tears test tears/examples/shop.tears
 ```
 
 **With Blood.** Rename your `main` to `open`, give it `needs { std.sys.Host }`, then:
