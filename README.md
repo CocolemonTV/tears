@@ -141,6 +141,6 @@ It reads the `///` comments you already have. Here is [the one for the lemonade 
 | test | `P.S. "the error" gets "some words"` |
 | comment | `-- like this` |
 
-Tested on macOS with Blood 0.0.24. [Sweat has an example](https://github.com/CocolemonTV/sweat/tree/main/examples/blood) that uses all three.
+[Tested on every change](https://github.com/CocolemonTV/tears/actions) with Blood 0.0.24 on macOS, Linux and Windows. [Sweat has an example](https://github.com/CocolemonTV/sweat/tree/main/examples/blood) that uses all three.
 
 Not affiliated with Blood. [MIT licensed](LICENSE).
