@@ -79,6 +79,9 @@ textarea{display:block;width:100%;height:512px;border:0;padding:32px 24px;resize
     <div class="state"></div></div>
   <section><h2>Why Blood needs a good cry</h2><p>Blood makes you list every way a function can fail, which is lovely. Then it fails, and this is all you get. The same three problems, without me and with me.</p><div id="why"></div></section>
   <section><h2>How it works</h2>
+    <div class="rule"><div><h3>I go first</h3><p>I look up every way your function can fail and write a letter for each one. They're only guesses. You know these people better than I do.</p></div><pre>tears new shop.open</pre><pre>when shop.Closed.NoLemons
+    No lemons.
+    You can try again.</pre></div>
     <div class="rule"><div><h3>I turn into Blood</h3><p>I write a <code>main</code> that runs your function and answers every error on its list. If your program learns a new way to fail, it stops compiling until I've seen it.</p></div><pre>tears blood shop.tears shop.open
 blood build shop.letters.main</pre><pre>std.sys.IoError { kind: .NotFound, path, .. } =&gt;
     tell("Dear owner, ... I couldn't find ${path}. ...")</pre></div>
@@ -86,7 +89,8 @@ blood build shop.letters.main</pre><pre>std.sys.IoError { kind: .NotFound, path,
 tears read shop.tears error.log --html</pre><pre>when "connect ECONNREFUSED {where}"
     The kitchen isn't answering.
     You can try again in a minute.</pre></div>
-    <div class="rule"><div><h3>I write the docs too</h3><p>One page with what your Blood code does, how each part can break, and what to do when it does. I also tell you what nobody has explained yet.</p></div><pre>tears docs shop.tears --to owner</pre><pre><a href="examples/docs.html">Here's the lemonade shop's.</a></pre></div>
+    <div class="rule"><div><h3>I write the docs too</h3><p>One page with your README, everything in your Blood code, how it can break, and what to do when it does. You can search it. It works for libraries too, even if nothing is wrong.</p></div><pre>tears docs shop.tears
+tears docs .</pre><pre><a href="examples/docs.html">Here's the lemonade shop's.</a></pre></div>
   </section>
   <section><h2>I have some rules</h2><div id="rules"></div></section>
   <section><h2>P.S.</h2><p>You can take me home. You need Node 20 or newer. <a href="https://github.com/CocolemonTV/tears">Everything about me is on GitHub</a>, and <a href="../sweat/#all-three">this is how I fit in</a> with Blood and Sweat.</p><div class="how"><button data-how="cmd">Terminal</button><button data-how="friend">Friend</button></div><div class="cmd"><code></code><button id="copy">Copy</button></div></section>

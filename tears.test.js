@@ -4,9 +4,10 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parse, read, html, test, smudge } from './tears.js';
-import { generate, shape } from './blood.js';
-import { docs } from './docs.js';
+import { generate, shape, starter } from './blood.js';
+import { docs, markdown } from './docs.js';
 
 const letter = (body, more = '') => `Dear customer,\nI'm sorry.\n${body}\notherwise\nSomething broke.\nYou can try again.\nLove,\nthe shop\n${more}`;
 const wrong = (src, re) => assert.throws(() => parse(src), e => e.ours && e.line >= 1 && re.test(`${e.message} ${e.why}`), src);
@@ -64,18 +65,37 @@ it('letters about errors that cannot happen are caught', () => {
   no('when shop.Closed.NoIce\nYou can a.', /no shop.Closed.NoIce.*NoLemons, NoCups/); no('when pg.Error\nYou can a.', /can't fail with pg.Error/); no('when std.sys.IoError.Lost\nYou can a.', /no std.sys.IoError.Lost.*NotFound/);
   no('when shop.Closed.NoLemons\nhug needed\n{needed}\nYou can a.', /NoLemons doesn't carry \{needed\}/); no('', /never fails/, 'shop.calm'); no('', /parameters/, 'shop.fussy'); no('', /call main/, 'shop.main');
 });
-it('docs: what it does, what can go wrong, what to do', () => {
-  const page = docs(parse(letter('when shop.Closed.NoLemons\nOut of <lemons>.\nYou can wait.')), [{ name: 'shop.lemons', kind: 'fn', sig: 'fn lemons() -> str fails { Closed, std.Malformed }', doc: 'Reads the `crate/{id}`, see [[Closed]].' }], { title: 'shop' });
-  assert.match(page, /Reads the <code>crate\/{id}<\/code>, see <code>Closed<\/code>/); assert.match(page, /href="#shop-closed-nolemons">shop.Closed.NoLemons<\/a>, <a href="#anything-else">std.Malformed/); assert.match(page, /id="shop-closed-nolemons"/); assert.match(page, /Out of &#60;lemons&#62;/);
+it('new: a starter file that already passes its own checks and covers everything', () => {
+  const src = starter('shop.open', ask), { otherwise } = generate(parse(src), 'shop.open', ask); assert.deepEqual(otherwise, []);
+  assert.match(src, /when shop\.Closed\.NoLemons\n    No lemons\.\n    You can try again/); assert.match(src, /NoCups\n    -- it knows: needed\. to say one: hug needed, then \{needed\}/); assert.ok(src.indexOf('IoError.NotFound') < src.indexOf('when std.sys.IoError\n'));
 });
+it('markdown: the plain half, and nothing in it can run', () => {
+  const link = n => n === 'Closed' ? '#shop.Closed' : '';
+  assert.equal(markdown('one\ntwo **b** `a<b` [[Closed]] and `Closed`', link), '<p>one two <b>b</b> <code>a&#60;b</code> <a href="#shop.Closed"><code>Closed</code></a> and <a href="#shop.Closed"><code>Closed</code></a></p>');
+  assert.equal(markdown('## Hi there\n- a\n  b\n- c\n\n1. d'), '<h3 id="hi-there">Hi there</h3>\n<ul><li>a b</li><li>c</li></ul>\n<ol><li>d</li></ol>'); assert.equal(markdown('```blood\n# no <b>\n```'), '<pre># no &#60;b&#62;</pre>');
+  assert.match(markdown('| a | b |\n|---|:-:|\n| `x\\|y` | <i> |'), /<tr><th>a<\/th><th>b<\/th><\/tr><tr><td><code>x|y<\/code><\/td><td>&#60;i&#62;<\/td><\/tr>/);
+  for (const bad of ['<script>x</script>', '[x](javascript:alert(1))', '[x](JaVaScript:alert(1))', '[x](data:text/html,x)', '[x]( javascript:x)', '[x](\x01javascript:x)', '![x](vbscript:x)', '[x](https://a"onclick=alert(1))', '`"><img onerror=x>`']) assert.doesNotMatch(markdown(bad), /<script|<img|href="(?!https)|"onclick/i, bad);
+});
+const CODE = [{ name: 'shop.Closed', kind: 'enum', sig: 'enum shop.Closed', text: 'enum Closed { NoLemons }', doc: 'Why.' }, { name: 'shop.Closed.why', kind: 'fn', sig: 'fn Closed.why() -> str' },
+  { name: 'shop.lemons', kind: 'fn', sig: 'fn lemons(c: Closed) -> str fails { Closed, std.Malformed }', doc: 'Reads the `crate/{id}`, see [[Closed]].\n\n- one' }];
+it('docs: what it does, what can go wrong, what to do', () => {
+  const page = docs(parse(letter('when shop.Closed.NoLemons\nOut of <lemons>.\nYou can wait.')), { version: '0.1.0', code: CODE }, { title: 'shop', guides: [{ file: 'README.md', text: '# Shop\nSee [how](guides/how.md#go) and `lemons`.' }, { file: 'guides/how.md', text: '# How to\n## Go' }] });
+  assert.match(page, /Reads the <code>crate\/{id}<\/code>, see <a href="#shop.Closed"><code>Closed<\/code><\/a>\.<\/p>\n<ul><li>one/); assert.match(page, /lemons\(c: <a href="#shop.Closed">Closed<\/a>\)/); assert.match(page, /Out of &#60;lemons&#62;/);
+  assert.match(page, /href="#broken-shop-closed-nolemons">shop.Closed.NoLemons<\/a>, <a href="#broken-anything-else">std.Malformed/); assert.match(page, /<details><summary><a href="#shop.Closed"[^>]*>Closed<\/a><\/summary><ul><li><a href="#shop.Closed.why"[^>]*>why/);
+  assert.match(page, /<a href="#guides-how-md-go">how<\/a> and <a href="#shop.lemons"><code>lemons/); assert.match(page, /<h1>shop <small>0\.1\.0/); assert.match(page, /Nobody has explained this one yet/);
+  for (const [, to] of page.matchAll(/href="#([^"]+)"/g)) assert.ok(page.includes(`id="${to}"`), `nothing is at #${to}`);
+});
+it('docs: a library with no letters works too', () => { const page = docs(null, { code: CODE }, { title: 'lib' }); assert.doesNotMatch(page, /When it breaks/); assert.match(page, /Can go wrong with: <a href="#shop.Closed">shop.Closed<\/a>, std.Malformed/); });
 
-const blood = !spawnSync('blood', ['--version']).error, trio = new URL('../sweat/examples/blood', import.meta.url).pathname;
+const blood = !spawnSync('blood', ['--version']).error, trio = fileURLToPath(new URL('../sweat/examples/blood', import.meta.url));
 it('for real: blood compiles the letters and the program sends them', { skip: !blood ? 'blood is not installed' : !existsSync(trio) && 'needs sweat next door' }, () => {
   const cwd = join(mkdtempSync(join(tmpdir(), 'tears-')), 'shop'); cpSync(trio, cwd, { recursive: true, filter: f => !/\/(out|\.blood|letters\.blood|docs\.html)$/.test(f) });
-  const run = (...a) => { const r = spawnSync(a[0], a.slice(1), { cwd, encoding: 'utf8' }); return { code: r.status, out: r.stdout + r.stderr }; }, tears = (...a) => run(process.execPath, new URL('cli.js', import.meta.url).pathname, ...a);
+  const run = (...a) => { const r = spawnSync(a[0], a.slice(1), { cwd, encoding: 'utf8' }); return { code: r.status, out: r.stdout + r.stderr }; }, tears = (...a) => run(process.execPath, fileURLToPath(new URL('cli.js', import.meta.url)), ...a);
   const wrote = tears('blood', 'shop.tears', 'shop.open', '--to', 'owner'); assert.equal(wrote.code, 0, wrote.out);
   const built = run('blood', 'build', '--dev', '-o', 'shop'); assert.equal(built.code, 0, built.out);
   rmSync(join(cwd, 'lemons.txt')); const lost = run('./shop'); assert.equal(lost.code, 1); assert.match(lost.out, /Dear owner,[^]*couldn't find lemons\.txt[^]*\(std\.sys\.IoError\.NotFound path=lemons\.txt\)/);
-  const again = spawnSync(process.execPath, [new URL('cli.js', import.meta.url).pathname, 'read', 'shop.tears'], { cwd, input: lost.out, encoding: 'utf8' }); assert.match(again.stdout, /Dear customer/);
-  assert.equal(tears('docs', 'shop.tears').code, 0); assert.match(readFileSync(join(cwd, 'docs.html'), 'utf8'), /Opens the shop on port 3210/);
+  const again = spawnSync(process.execPath, [fileURLToPath(new URL('cli.js', import.meta.url)), 'read', 'shop.tears'], { cwd, input: lost.out, encoding: 'utf8' }); assert.match(again.stdout, /Dear customer/);
+  const made = tears('new', 'shop.open', '-o', 'new.tears'); assert.equal(made.code, 0, made.out); assert.equal(tears('new', 'shop.open', '-o', 'new.tears').code, 1);
+  assert.doesNotMatch(tears('blood', 'new.tears', 'shop.open').out, /otherwise/); const check = run('blood', 'check'); assert.equal(check.code, 0, check.out);
+  assert.equal(tears('docs', 'shop.tears', '--strict').code, 0); assert.equal(tears('docs', '.', '-o', 'lib.html').code, 0); assert.doesNotMatch(readFileSync(join(cwd, 'lib.html'), 'utf8'), /When it breaks/); assert.match(readFileSync(join(cwd, 'docs.html'), 'utf8'), /Opens the shop on port 3210/);
 });

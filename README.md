@@ -74,9 +74,12 @@ tears test tears/examples/shop.tears
 **With Blood.** Rename your `main` to `open`, give it `needs { std.sys.Host }`, then:
 
 ```sh
-tears blood shop.tears shop.open       # writes letters.blood
+tears new shop.open                    # writes shop.tears, with a letter for every way it can fail
+tears blood shop.tears shop.open       # turns it into letters.blood
 blood build shop.letters.main -o shop
 ```
+
+The first one is all guesses. Change the words, then run the second one again.
 
 **With anything else.** Pipe the error in:
 
@@ -113,7 +116,15 @@ P.S. "connect ECONNREFUSED 127.0.0.1:5432" gets "kitchen"
 
 ## Docs
 
-`tears docs shop.tears` writes `docs.html`: what each part of your Blood code does, which errors it can fail with, and what to do about each one. Here is [the one for the lemonade shop](https://cocolemon.tv/tears/examples/docs.html). It also lists what nobody has explained yet.
+```sh
+tears docs shop.tears         # an app, with what to do when it breaks
+tears docs .                  # a library, no letters needed
+tears docs . --strict         # exits 1 if something isn't explained, for CI
+```
+
+You get one `docs.html` with your README, any `guides/*.md`, and everything in your Blood code: what it does, which errors it can fail with, and what to do about each one. It has search (press `/`), and the names in your code and comments link to each other. It's a single file with nothing to host, so you can put it on GitHub Pages or send it to somebody.
+
+It reads the `///` comments you already have. Here is [the one for the lemonade shop](https://cocolemon.tv/tears/examples/docs.html). It also lists what nobody has explained yet.
 
 ## The whole language
 

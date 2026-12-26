@@ -1,0 +1,26 @@
+name: test
+on: [push, pull_request, workflow_dispatch]
+permissions: { contents: read }
+jobs:
+  test:
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-latest, macos-latest, windows-latest], node: [20, 24] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: tears }
+      - uses: actions/checkout@v4
+        with: { path: sweat, repository: CocolemonTV/sweat }
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ matrix.node }}" }
+      - name: Get Blood
+        if: runner.os != 'Windows'
+        env: { GH_TOKEN: "${{ github.token }}", FILE: "blood-0.0.24-${{ runner.os == 'macOS' && 'macos-arm64' || 'linux-x86_64' }}.tar.gz" }
+        run: |
+          mkdir blood && cd blood
+          gh release download v0.0.24 --repo anomalyco/blood --pattern "$FILE" --pattern SHA256SUMS.txt
+          grep " \*\?$FILE\$" SHA256SUMS.txt | shasum -a 256 -c -
+          tar -xzf "$FILE"
+          dirname "$(find "$PWD" -name blood -type f | head -1)" >> "$GITHUB_PATH"
+      - run: node --test
+        working-directory: tears

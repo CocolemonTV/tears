@@ -1,5 +1,7 @@
 // Turns letters into Blood: a main() that runs your function and answers every error it can fail with.
 import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 import { find, written } from './tears.js';
 const oops = (msg, line = 1, why = '') => Object.assign(new Error(msg), { line, why, ours: true });
 
@@ -25,16 +27,33 @@ export function shape({ name, text }) {
 
 const quote = s => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\$/g, '$$$$').replace(/\n/g, '\\n')}"`;
 
-/** ask is asker(dir), or anything that answers the same way. Gives back { code, otherwise }. */
-export function generate(letters, fn, ask, { to, file = 'letters.tears' } = {}) {
-  const l = find(letters, to), space = fn.split('.').slice(0, -1).join('.');
-  if (!space) throw oops(`which \`${fn}\``, 1, `say its whole name, like shop.${fn}`);
-  if (/^main$/.test(fn.split('.').at(-1))) throw oops("blood won't let anybody call main", 1, `rename it to ${space}.open, give it: needs { std.sys.Host }, and I'll write main`);
+/** Every type this function can fail with. ask is asker(dir), or anything that answers the same way. */
+function failures(fn, ask) {
+  const space = fn.split('.').slice(0, -1).join('.');
+  if (!space) throw oops(`which \`${fn}\``, 0, `say its whole name, like shop.${fn}`);
+  if (/^main$/.test(fn.split('.').at(-1))) throw oops("blood won't let anybody call main", 0, `rename it to ${space}.open, give it: needs { std.sys.Host }, and I'll write main`);
   const sig = ask(fn, '--sig').text;
-  if (!/\(\s*\)/.test(sig)) throw oops(`\`${fn}\` wants to be told things`, 1, "main has nothing to give it. it can't take parameters");
-  const fails = /\bfails\s*\{([^}]*)\}/.exec(sig); if (!fails) throw oops(`\`${fn}\` says it never fails`, 1, 'then there is nothing to write');
+  if (!/\(\s*\)/.test(sig)) throw oops(`\`${fn}\` wants to be told things`, 0, "main has nothing to give it. it can't take parameters");
+  const fails = /\bfails\s*\{([^}]*)\}/.exec(sig); if (!fails) throw oops(`\`${fn}\` says it never fails`, 0, 'then there is nothing to write');
   const local = n => { if (n.includes('.')) return ask(n); try { return ask(`${space}.${n}`); } catch { return ask(n); } };
-  const types = split(fails[1]).map(n => shape(local(n))), arms = [], done = new Set(), otherwise = [];
+  return { space, sig, local, types: split(fails[1]).map(n => shape(local(n))) };
+}
+
+const words = s => { const t = s.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase(); return t[0].toUpperCase() + t.slice(1); };
+/** A first file of letters: one for every way fn can fail. The words are guesses, and it says so. */
+export function starter(fn, ask) {
+  const { space, types } = failures(fn, ask);
+  const letter = (name, text, fields = {}) => `when ${name}\n${Object.keys(fields).length ? `    -- it knows: ${Object.keys(fields).join(', ')}. to say one: hug ${Object.keys(fields)[0]}, then {${Object.keys(fields)[0]}}\n` : ''}    ${text}\n`;
+  const all = types.flatMap(t => t.name === 'std.sys.IoError' ? [
+    "when std.sys.IoError.NotFound\n    hug path\n    I couldn't find {path}.\n    You can check that it's there.\n", "when std.sys.IoError\n    hug path and kind\n    I couldn't use {path}. {kind}.\n    You can fix that and start me again.\n"]
+    : t.variants && t.name.startsWith(space + '.') ? Object.entries(t.variants).map(([v, { fields }]) => letter(`${t.name}.${v}`, `${words(v)}.\n    You can try again.`, fields))
+    : [letter(t.name, `${words(t.name.split('.').at(-1))}.\n    You can try again.`, t.fields)]);
+  return `-- Every way ${fn} can fail. These words are guesses. Write better ones.\n\nDear friend,\nI'm sorry.\n\n${all.join('\n')}\notherwise\n    Something broke and I don't know what.\n    You can try again.\n\nLove,\n${space}\n`;
+}
+
+/** Gives back { code, otherwise }. */
+export function generate(letters, fn, ask, { to, file = 'letters.tears' } = {}) {
+  const l = find(letters, to), { space, sig, local, types } = failures(fn, ask), arms = [], done = new Set(), otherwise = [];
 
   function arm(b, t, v, pattern, fields) {
     const key = v ? `${t.name}.${v}` : t.name; if (done.has(key)) return; done.add(key);
@@ -83,10 +102,18 @@ priv fn tell(letter: str) -> u8 needs { std.sys.Stdio } {
 ` };
 }
 
-/** Everything your project says about itself: [{ name, kind, sig, doc }]. */
-export function outline(cwd) {
-  const r = spawnSync('blood', ['--json', 'map', '--docs', '--sig'], { cwd, encoding: 'utf8', maxBuffer: 1 << 28 });
-  if (r.error) throw oops("blood isn't here", 1, 'install it from https://blood-lang.org, then try again');
-  let j; try { j = JSON.parse(r.stdout.split('\n')[0]); } catch { throw oops("blood wouldn't list what's in here", 0, r.stderr.trim().split('\n')[0]); }
-  return j.sigs.filter(s => !s.file.startsWith('.blood/') && s.visibility === 'pub' && !['impl', 'test'].includes(s.kind) && !/\.letters\.\w+$/.test(s.name));
+/** What a package says about itself: { name, version, code: [{ name, kind, sig, doc, file, text }] }. A library only shows what's pub. */
+export function outline(dir) {
+  const read = f => { try { return readFileSync(join(dir, f), 'utf8'); } catch { return ''; } }, about = read('package.blood').replace(/^\s*\/\/.*$/gm, ''), get = k => new RegExp(`\\b${k}:\\s*"([^"]*)"`).exec(about)?.[1];
+  let root = resolve(dir); while (!existsSync(join(root, 'workspace.blood')) && dirname(root) !== root) root = dirname(root);
+  const shared = existsSync(join(root, 'workspace.blood')), cwd = shared ? root : resolve(dir), ask = (...a) => {
+    const r = spawnSync('blood', ['--json', ...a], { cwd, encoding: 'utf8', maxBuffer: 1 << 28 }); if (r.error) throw oops("blood isn't here", 0, 'install it from https://blood-lang.org, then try again');
+    try { return JSON.parse(r.stdout.split('\n')[0]); } catch { throw oops("blood wouldn't list what's in here", 0, r.stderr.trim().split('\n')[0]); }
+  };
+  const map = ask('map', ...shared ? [relative(cwd, resolve(dir)) || '.'] : [], '--docs', '--sig'); if (!map.sigs) throw oops("blood wouldn't list what's in here", 0, map.message);
+  const app = get('entry'), code = map.sigs.filter(s => !/(^|\/)\.blood\/|_tests\.blood$/.test(s.file) && !['impl', 'test'].includes(s.kind) && (app || /^pub\b/.test(s.sig)) && !/\.letters\.\w+$/.test(s.name));
+  // The outline only names a type. Ask for all the definitions at once, so the page can show what's in them.
+  const types = code.filter(s => ['struct', 'enum', 'service', 'trait'].includes(s.kind)).map(s => s.name), full = types.length ? ask('show', ...types) : {};
+  const bodies = new Map((full.items ?? [full]).map(i => [i.name, i.text?.replace(/^namespace .*;?\n/, '').replace(/^(\s*\/\/\/.*\n)+/, '').trim()]));
+  return { name: get('name'), version: get('version'), code: code.map(s => ({ ...s, text: bodies.get(s.name) ?? s.sig })) };
 }
